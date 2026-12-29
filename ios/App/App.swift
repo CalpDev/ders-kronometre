@@ -35,16 +35,14 @@ import SwiftUI
     }
 }
 struct Tabs: View {
-    @EnvironmentObject private var store: Store
     @Binding var tab: String
-    private var tint: Color { if let t = store.timer, !t.idle { return subjectColor(t.subject) } else { return .ink } }
     var body: some View {
         TabView(selection: $tab) {
             TimerView().tabItem { Label("Timer", systemImage: "stopwatch") }.tag("sayac")
             KurulView().tabItem { Label("Block", systemImage: "chart.line.downtrend.xyaxis") }.tag("kurul")
             TasksView(tab: $tab).tabItem { Label("Tasks", systemImage: "checklist") }.tag("gorevler")
             StatsView().tabItem { Label("Stats", systemImage: "chart.bar") }.tag("istatistik")
-        }.tint(tint).sensoryFeedback(.selection, trigger: tab)
+        }.tint(.ink).sensoryFeedback(.selection, trigger: tab)
     }
 }
 struct ConnectView: View {
