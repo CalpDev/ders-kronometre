@@ -8,6 +8,9 @@ import WidgetKit
     @Published var error: String?
     @Published var online = true
     @Published var ready = Config.ready
+    /// Birkaç saniye görünen "geri al" çubuğu.
+    struct Undo: Equatable { var id = UUID(); var text: String; var path: String }
+    @Published var undo: Undo?
     private var offset = 0.0
     private var link: Task<Void, Never>?
 
@@ -34,11 +37,41 @@ import WidgetKit
     private func report(_ e: Error) { if !(e is CancellationError) { error = e.localizedDescription } }
 
     func act(_ action: String, _ extra: [String: Any] = [:]) { Task { do { apply(try await API().timer(action, extra)) } catch { report(error) } } }
+    func start(_ t: KTask) { act("start", ["subject": t.subject, "title": [t.title, t.topic].filter { !$0.isEmpty }.joined(separator: ", "), "taskId": t.id]) }
     /// Görev ve ayar değişiklikleri; ardından kurul yeniden okunur.
     func change(_ path: String, _ method: String = "POST", _ body: [String: Any]? = nil) {
-        Task { do { try await API().data(path, method, body); await loadKurul() } catch { report(error) } }
+        Task { await send(path, method, body) }
     }
-    func deleteSession(_ id: Int) { Task { do { try await API().data("sessions/\(id)", "DELETE"); await loadStats() } catch { report(error) } } }
+    @discardableResult private func send(_ path: String, _ method: String, _ body: [String: Any]? = nil) async -> Bool {
+        do {
+            try await API().data(path, method, body)
+            if path.hasPrefix("sessions") { await loadStats() } else { await loadKurul() }
+            return true
+        } catch { report(error); return false }
+    }
+    /// Geri alınabilen değişiklik: başarılı olunca çubuk çıkar.
+    func change(_ path: String, _ method: String = "POST", undo text: String, with back: String) {
+        Task { if await send(path, method) { show(Undo(text: text, path: back)) } }
+    }
+    private func show(_ u: Undo) {
+        withAnimation(.spring(duration: 0.35)) { undo = u }
+        Task { try? await Task.sleep(for: .seconds(7)); if undo?.id == u.id { withAnimation { undo = nil } } }
+    }
+    func takeBack() {
+        guard let u = undo else { return }
+        withAnimation { undo = nil }
+        change(u.path)
+    }
+    func finish(_ id: Int, _ title: String) { change("todos/\(id)/close", undo: "\(title) is done", with: "todos/\(id)/reopen") }
+    /// Ayar değişikliği; pomodoro sayacın durumunu da etkiler.
+    func setting(_ body: [String: Any]) {
+        // Art arda basışlar kaybolmasın diye pomodoro cevabı beklemeden güncellenir.
+        if let p = body["pomodoro"] as? [String: Any], var now = state?.pomodoro {
+            now.on = p["on"] as? Bool ?? now.on; now.focus = p["focus"] as? Int ?? now.focus; now.rest = p["rest"] as? Int ?? now.rest
+            state?.pomodoro = now
+        }
+        Task { if await send("settings", "POST", body) { do { apply(try await API().get("state")) } catch { report(error) } } }
+    }
 
     func connect(server: String, key: String) async throws {
         var address = server.trimmingCharacters(in: .whitespaces)
@@ -52,7 +85,7 @@ import WidgetKit
     }
     func disconnect() {
         stop(); Config.server = ""; Config.key = ""; WidgetState.cache = nil
-        state = nil; kurul = nil; stats = nil; ready = false
+        state = nil; kurul = nil; stats = nil; undo = nil; ready = false
         Task { await Live.end() }
         WidgetCenter.shared.reloadAllTimelines()
     }

@@ -3,7 +3,8 @@ import SwiftUI
 struct KurulView: View {
     @EnvironmentObject private var store: Store
     @State private var picked = ""
-    @State private var editing = false
+    @Binding var tab: String
+    init(tab: Binding<String>) { _tab = tab }
     @State private var drawn = 0.0
     @Environment(\.accessibilityReduceMotion) private var calm
     var body: some View {
@@ -13,8 +14,7 @@ struct KurulView: View {
             }
             .stage()
             .navigationTitle(store.kurul?.title ?? "Block")
-            .toolbar { Button { editing = true } label: { Label("Dates", systemImage: "calendar") }.disabled(store.kurul == nil) }
-            .sheet(isPresented: $editing) { if let k = store.kurul { SettingsSheet(kurul: k) } }
+            .toolbar { Button { tab = "ayarlar" } label: { Label("Dates", systemImage: "calendar") } }
             .refreshable { await store.loadKurul() }
         }
     }
@@ -48,7 +48,7 @@ struct KurulView: View {
         let tone: Color = whole ? .ink : subjectColor(b.name)
         let behind = whole && b.left > 0 && (b.ahead ?? 0) < 0
         let status = planText(b, whole: whole)
-        return List {
+        return Columns {
             Section {
                 VStack(alignment: .leading, spacing: 4) {
                     if !whole { Text(b.name).font(.headline).foregroundStyle(subjectColor(b.name)) }
@@ -62,7 +62,9 @@ struct KurulView: View {
                 if b.daily > 0 { LabeledContent("Daily pace to make it", value: "\(num(b.daily)) slides") }
                 if let n = k.toTarget, n >= 0 { LabeledContent("Until target", value: "\(n) day\(n == 1 ? "" : "s")") }
                 if let n = k.toExam, n >= 0 { LabeledContent("Until exam", value: "\(n) day\(n == 1 ? "" : "s")") }
+                if whole, let d = k.daily { GoalBar(daily: d) }
             }.listRowBackground(Color.card)
+        } right: {
             Section("Subjects") {
                 ForEach(Array(k.burns.dropFirst())) { subjectRow($0) }
             }.listRowBackground(Color.card)
@@ -86,25 +88,5 @@ struct OptionalDate: View {
     var body: some View {
         Toggle(title, isOn: Binding(get: { date != nil }, set: { date = $0 ? Date() : nil })).tint(.green)
         if let day = date { DatePicker("Date", selection: Binding(get: { day }, set: { date = $0 }), displayedComponents: .date).environment(\.locale, Locale(identifier: "en_GB")) }
-    }
-}
-struct SettingsSheet: View {
-    @EnvironmentObject private var store: Store
-    @Environment(\.dismiss) private var dismiss
-    @State private var name: String
-    @State private var target: Date?
-    @State private var exam: Date?
-    init(kurul: Kurul) { _name = State(initialValue: kurul.title); _target = State(initialValue: kurul.target.map(isoDate)); _exam = State(initialValue: kurul.exam.map(isoDate)) }
-    var body: some View {
-        NavigationStack {
-            Form {
-                TextField("Block name", text: $name)
-                Section { OptionalDate(title: "Finish slides by", date: $target) } footer: { Text("Once that date passes, the plan counts down to the exam.") }
-                Section { OptionalDate(title: "Exam date", date: $exam) }
-            }.stage().navigationTitle("Block").navigationBarTitleDisplayMode(.inline).toolbar {
-                ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() } }
-                ToolbarItem(placement: .confirmationAction) { Button("Save") { store.change("settings", "POST", ["name": name, "target": target.map(isoString) ?? "", "exam": exam.map(isoString) ?? ""]); dismiss() } }
-            }
-        }
     }
 }

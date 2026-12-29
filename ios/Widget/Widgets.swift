@@ -86,19 +86,20 @@ struct TimerLive: Widget {
     private func icon(_ s: TimerActivity.ContentState) -> some View { Image(systemName: s.running ? "stopwatch.fill" : "pause.fill").foregroundStyle(subjectColor(s.subject)) }
     var body: some WidgetConfiguration {
         ActivityConfiguration(for: TimerActivity.self) { context in
-            LiveLockView(state: context.state).activityBackgroundTint(.black).activitySystemActionForegroundColor(Color.ink).widgetURL(link)
+            LiveLockView(state: context.state.shown(stale: context.isStale)).activityBackgroundTint(.black).activitySystemActionForegroundColor(Color.ink).widgetURL(link)
         } dynamicIsland: { context in
-            DynamicIsland {
-                DynamicIslandExpandedRegion(.leading) { LiveName(state: context.state).padding(.leading, 6) }
-                DynamicIslandExpandedRegion(.trailing) { LiveClock(state: context.state).font(.system(size: 30, weight: .bold)).frame(width: 130, alignment: .trailing).padding(.trailing, 6) }
-                DynamicIslandExpandedRegion(.bottom) { LiveButtons(state: context.state).padding(.top, 6) }
+            let state = context.state.shown(stale: context.isStale)
+            return DynamicIsland {
+                DynamicIslandExpandedRegion(.leading) { LiveName(state: state).padding(.leading, 6) }
+                DynamicIslandExpandedRegion(.trailing) { LiveClock(state: state).font(.system(size: 30, weight: .bold)).frame(width: 130, alignment: .trailing).padding(.trailing, 6) }
+                DynamicIslandExpandedRegion(.bottom) { LiveButtons(state: state).padding(.top, 6) }
             } compactLeading: {
-                icon(context.state)
+                icon(state)
             } compactTrailing: {
-                LiveClock(state: context.state).font(.system(size: 14, weight: .semibold)).frame(width: 54, alignment: .trailing)
+                LiveClock(state: state).font(.system(size: 14, weight: .semibold)).frame(width: 54, alignment: .trailing)
             } minimal: {
-                icon(context.state)
-            }.keylineTint(subjectColor(context.state.subject)).widgetURL(link)
+                icon(state)
+            }.keylineTint(subjectColor(state.subject)).widgetURL(link)
         }
     }
 }

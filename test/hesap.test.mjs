@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import { statsOf } from "../server/stats.js";
 import { kurulOf, subjectOf } from "../server/kurul.js";
 import { dayOf, startOf, iso } from "../server/days.js";
+import { fit, setProgress } from "../server/log.js";
 const Z = "Europe/Istanbul", at = s => Date.parse(s + "+03:00"), H = 3600000;
 
 test("gün başlangıcı yaz saati geçişinde de doğru", () => {
@@ -52,3 +53,28 @@ test("görevler önce derse, sonra ders numarasına göre sıralanır; bitenleri
   assert.deepEqual(kurulOf(settings, done, at("2026-12-29T12:00:00"), Z).closed.map(t => t.title), Array.from({ length: 20 }, (_, i) => `Anatomi ${i + 1}`));
 });
 test("ders başlıktan bulunur", () => assert.deepEqual(["(Gün 1'den) Anatomi 5", "LAB 2", "lab-3", "Kitap al"].map(subjectOf), ["Anatomi", "LAB", "LAB", "Other"]));
+test("yarım ilerleme sayılır, günün hedefi gün içinde değişmez", () => {
+  const now = at("2026-12-29T12:00:00"), log = [[at("2026-12-28T12:00:00"), 20], [at("2026-12-29T09:00:00"), 30]];
+  const list = [{ ...task(1, "Anatomi 5", "", "Anatomi", 100, null), log }, task(2, "Anatomi 6", "", "Anatomi", 40, null), task(3, "LAB 1", "", "LAB", 90, null)];
+  const k = kurulOf(settings, list, now, Z);
+  assert.deepEqual([k.total, k.done, k.left, k.open[0].done], [230, 50, 180, 50]);
+  // Sabah 210 kalmıştı, 3 gün var: hedef 70, 30'u bitti.
+  assert.deepEqual(k.daily, { goal: 70, done: 30, left: 40, custom: false });
+  assert.deepEqual([k.today.mode, k.today.tasks.map(t => t.id), k.today.slides], ["sirada", [1], 50]);
+  assert.deepEqual(kurulOf({ ...settings, slidesPerDay: 130 }, list, now, Z).today.tasks.map(t => t.id), [1, 2, 3]);
+  // Ders bitince önceki ilerleme ikinci kez sayılmaz.
+  const closed = kurulOf(settings, [{ ...list[0], completedAt: now }], now, Z);
+  assert.deepEqual([closed.done, closed.stats.bars.find(b => b.day === "2026-12-29").n, closed.daily.left], [100, 80, 0]);
+  assert.equal(kurulOf({ ...settings, target: null, exam: null }, list, now, Z).daily, null);
+});
+test("ilerleme artar ve azalır", () => {
+  assert.deepEqual(setProgress([], 30, 5), [[5, 30]]);
+  assert.deepEqual(setProgress([[1, 20], [2, 30]], 60, 5), [[1, 20], [2, 30], [5, 10]]);
+  assert.deepEqual(setProgress([[1, 20], [2, 30]], 15, 5), [[1, 15]]);
+  assert.deepEqual(setProgress([[1, 20]], 0, 5), []);
+});
+test("oturum süresi değişince molalar korunur", () => {
+  assert.deepEqual(fit([[10, 20], [30, 40]], 5, 50), [[5, 20], [30, 50]]);
+  assert.deepEqual(fit([[10, 20], [30, 40]], 12, 25), [[12, 25]]);
+  assert.deepEqual(fit([[10, 20]], 100, 200), [[100, 200]]);
+});

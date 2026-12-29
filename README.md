@@ -38,6 +38,10 @@ Yayındaki giriş anahtarı `.prod.vars` dosyasına yazılır. Bu dosya depoya g
 
 **Sınır:** Ücretsiz hesapta anlık bildirim olmadığı için widget, web'deki değişikliği hemen görmez. Uygulama açılınca, widget'taki düğmeye basınca veya iOS izin verdikçe (sayaç yaklaşık 15, kurul 30 dakikada bir) yenilenir. Canlı sayaç da web'de durdurulan sayacı uygulama açılınca fark eder. Uygulamanın kendisi anlık senkrondur.
 
+## Pomodoro ve günlük hedef
+
+Pomodoro açıkken tur dolunca sayacı sunucu durdurur (Durable Object alarmı), bu yüzden hiçbir cihaz açık olmasa da süre fazla sayılmaz. Telefon, tur ve mola bildirimlerini kendisi zamanlar. Günlük hedef, sabah kalan slaytın hedef güne kadar kalan günlere payıdır; ayarlardan elle de verilebilir.
+
 ## Claude eklentisi
 
 Sunucudaki `/mcp` ucu, Claude'un görev ekleyip bitirmesini, sayacı yönetmesini ve istatistikleri okumasını sağlar:

@@ -79,6 +79,14 @@ struct KurulWidgetView: View {
         if ahead == 0 { return "On plan" }
         return "\(num(abs(ahead)))" + (small ? "" : " slides") + (ahead < 0 ? " behind" : " ahead")
     }
+    private func barText(_ k: Kurul, _ b: Burn) -> String {
+        if b.name.isEmpty, let d = k.daily { return "Today \(num(d.done))/\(num(d.goal))" }
+        return b.daily > 0 ? "\(num(b.daily)) a day" : ""
+    }
+    private func goalText(_ k: Kurul, _ b: Burn) -> String? {
+        if b.name.isEmpty, let d = k.daily { return d.left > 0 ? "Today \(num(d.done)) of \(num(d.goal)) slides" : "Today's goal is done, \(num(d.done)) slides" }
+        return b.daily > 0 ? "\(num(b.daily)) slides a day to make it" : nil
+    }
     private func overview(_ k: Kurul) -> some View {
         let picked = compact && !k.burns.isEmpty ? pick % k.burns.count : 0
         let b = k.burns.indices.contains(picked) ? k.burns[picked] : Burn(name: "", done: 0, total: 0, left: 0, daily: 0, ahead: nil, points: [])
@@ -87,7 +95,7 @@ struct KurulWidgetView: View {
         let color = picked > 0 ? subjectColor(b.name) : Color.ink
         let year = countdown(k.toTarget, "to target", "Target tomorrow", "Target today"), exam = countdown(k.toExam, "to exam", "Exam tomorrow", "Exam today")
         return VStack(alignment: .leading, spacing: 0) {
-            if compact { bar(picked > 0 ? b.name : k.title, b.daily > 0 ? "\(num(b.daily)) a day" : "", next: k.burns.count > 1) }
+            if compact { bar(picked > 0 ? b.name : k.title, barText(k, b), next: k.burns.count > 1) }
             HStack(alignment: .top) {
                 VStack(alignment: .leading, spacing: 0) {
                     HStack(alignment: .firstTextBaseline, spacing: 5) {
@@ -104,7 +112,7 @@ struct KurulWidgetView: View {
                     .frame(minHeight: 24, maxHeight: compact ? .infinity : size == .extraLarge ? 130 : 92).padding(.top, compact ? 4 : 12)
             } else { Spacer(minLength: 0) }
             if !compact {
-                if b.daily > 0 { Text("\(num(b.daily)) slides a day to make it").font(.system(size: 13)).foregroundStyle(Color.dim).padding(.horizontal, 20).padding(.top, 8) }
+                if let line = goalText(k, b) { Text(line).font(.system(size: 13)).foregroundStyle(Color.dim).padding(.horizontal, 20).padding(.top, 8) }
                 VStack(spacing: 0) {
                     ForEach(k.burns.dropFirst().prefix(6)) { e in
                         HStack(spacing: 10) {
@@ -157,7 +165,7 @@ struct KurulWidgetView: View {
                         }
                         Spacer(minLength: 0)
                         if t.late { Image(systemName: "exclamationmark.circle").font(.system(size: 13, weight: .semibold)).foregroundStyle(Color.warn).accessibilityLabel("Late") }
-                        if t.slides > 0 && !small { Text("\(num(t.slides)) slides").font(.system(size: 14)).monospacedDigit().foregroundStyle(t.late ? Color.warn : Color.dim) }
+                        if t.slides > 0 && !small { Text(t.amount).font(.system(size: 14)).monospacedDigit().foregroundStyle(t.late ? Color.warn : Color.dim) }
                     }.frame(maxHeight: compact ? .infinity : 46)
                 }
             }.padding(.horizontal, small ? 16 : 20).padding(.top, 6)

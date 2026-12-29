@@ -10,18 +10,29 @@ struct TimerInfo: Codable, Equatable {
     var banked: Double
     var rev: Int
     var segments: [[Double]]
+    /// Pomodoro: çalışma turunun ve molanın bittiği anlar (sunucu saati, ms).
+    var focusEnd: Double?
+    var restEnd: Double?
+    var rounds: Int?
     var running: Bool { status == "running" }
     var idle: Bool { status == "idle" }
     /// serverNow: sunucu saatine göre şu an (ms).
     func elapsed(_ serverNow: Double) -> Double { banked + (running ? max(0, serverNow - (since ?? serverNow)) : 0) }
 }
-struct ServerState: Codable { var now: Double; var timer: TimerInfo; var subjects: [String] }
+struct Pomodoro: Codable, Equatable { var on: Bool, focus: Int, rest: Int }
+/// Oturumu biten ama hâlâ açık görev.
+struct Ask: Codable, Equatable, Identifiable { var id: Int, title: String, subject: String, slides: Int, done: Int }
+struct ServerState: Codable { var now: Double; var timer: TimerInfo; var subjects: [String]; var ask: Ask?; var pomodoro: Pomodoro? }
 
 struct Burn: Codable, Identifiable { var name: String, done: Int, total: Int, left: Int, daily: Int, ahead: Int?, points: [[Double]]; var id: String { name } }
-struct KTask: Codable, Identifiable { var id: Int, title: String, topic: String, subject: String, slides: Int, due: String?, late: Bool }
+struct KTask: Codable, Identifiable { var id: Int, title: String, topic: String, subject: String, slides: Int, due: String?, late: Bool, done: Int?
+    var left: Int { max(0, slides - (done ?? 0)) }
+    var amount: String { (done ?? 0) > 0 ? "\(num(done ?? 0))/\(num(slides)) slides" : "\(num(slides)) slides" }
+}
 struct DoneTask: Codable, Identifiable { var id: Int, title: String, topic: String, subject: String, slides: Int, completedAt: Double }
 struct Kurul: Codable {
     struct Today: Codable { var mode: String, day: String?, slides: Int, tasks: [KTask] }
+    struct Daily: Codable { var goal: Int, done: Int, left: Int, custom: Bool }
     struct Best: Codable { var day: String, n: Int }
     struct Bar: Codable, Identifiable { var day: String, n: Int; var id: String { day } }
     struct Pace: Codable { var pace: Int, need: Int, finish: String?, late: Bool, best: Best?, workedDays: Int, span: Int, lessonsDone: Int, lessonsAll: Int, bars: [Bar] }
@@ -39,6 +50,8 @@ struct Kurul: Codable {
     var hasGoal: Bool
     var burns: [Burn]
     var today: Today
+    var daily: Daily?
+    var slidesPerDay: Int?
     var open: [KTask]
     var closed: [DoneTask]
     var stats: Pace

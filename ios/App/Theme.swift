@@ -29,6 +29,26 @@ extension View {
             .overlay { RoundedRectangle(cornerRadius: 24, style: .continuous).strokeBorder(Color.hair, lineWidth: 1) }
     }
 }
+/// iPad'de yan yana iki liste, iPhone'da alt alta tek liste.
+struct Columns<A: View, B: View>: View {
+    @Environment(\.horizontalSizeClass) private var width
+    @ViewBuilder var left: A
+    @ViewBuilder var right: B
+    var body: some View {
+        if width == .regular {
+            HStack(spacing: 0) { List { left }; List { right } }.frame(maxWidth: 1200)
+        } else { List { left; right } }
+    }
+}
+struct GoalBar: View {
+    var daily: Kurul.Daily
+    var body: some View {
+        VStack(alignment: .leading, spacing: 9) {
+            HStack { Text(daily.left > 0 ? "\(num(daily.left)) slides to go today" : "Today's goal is done").fontWeight(.medium); Spacer(); Text("\(num(daily.done)) / \(num(daily.goal))").monospacedDigit().foregroundStyle(Color.dim) }
+            Track(part: Double(daily.done) / Double(max(1, daily.goal)), color: .ink).animation(.spring(duration: 0.7), value: daily.done)
+        }.padding(.vertical, 4)
+    }
+}
 struct GlowButton: ButtonStyle {
     var color: Color
     var filled = true

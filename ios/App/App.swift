@@ -1,9 +1,17 @@
 import SwiftUI
+import UserNotifications
+
+/// Uygulama açıkken de tur bildirimi sesiyle gelsin.
+final class Foreground: NSObject, UNUserNotificationCenterDelegate {
+    func userNotificationCenter(_ center: UNUserNotificationCenter, willPresent notification: UNNotification) async -> UNNotificationPresentationOptions { [.banner, .sound] }
+}
 
 @main struct KronometreApp: App {
     @StateObject private var store = Store()
     @Environment(\.scenePhase) private var phase
     @State private var tab = "sayac"
+    private let foreground = Foreground()
+    init() { UNUserNotificationCenter.current().delegate = foreground }
     @State private var offer: (server: String, key: String)?
 
     var body: some Scene {
@@ -35,14 +43,26 @@ import SwiftUI
     }
 }
 struct Tabs: View {
+    @EnvironmentObject private var store: Store
     @Binding var tab: String
+    /// Pencereyi kaydırıp kapatmak da cevaptır.
+    private var ask: Binding<Ask?> {
+        Binding(get: { store.state?.ask }, set: { new in
+            guard new == nil, store.state?.ask != nil else { return }
+            store.state?.ask = nil
+            store.act("answered")
+        })
+    }
     var body: some View {
         TabView(selection: $tab) {
             TimerView().tabItem { Label("Timer", systemImage: "stopwatch") }.tag("sayac")
-            KurulView().tabItem { Label("Block", systemImage: "chart.line.downtrend.xyaxis") }.tag("kurul")
+            KurulView(tab: $tab).tabItem { Label("Block", systemImage: "chart.line.downtrend.xyaxis") }.tag("kurul")
             TasksView(tab: $tab).tabItem { Label("Tasks", systemImage: "checklist") }.tag("gorevler")
             StatsView().tabItem { Label("Stats", systemImage: "chart.bar") }.tag("istatistik")
+            SettingsView().tabItem { Label("Settings", systemImage: "gearshape") }.tag("ayarlar")
         }.tint(.ink).sensoryFeedback(.selection, trigger: tab)
+            .overlay(alignment: .bottom) { UndoBar().padding(.bottom, 74) }
+            .sheet(item: ask) { AskSheet(ask: $0) }
     }
 }
 struct ConnectView: View {

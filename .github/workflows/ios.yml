@@ -37,8 +37,8 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - { device: iPhone, pages: "sayac kurul gorevler istatistik tam widget widget2 canli ada" }
-          - { device: iPad Pro, pages: "widgetxl sayac" }
+          - { device: iPhone, pages: "sayac kurul gorevler istatistik ayarlar tam widget widget2 canli ada" }
+          - { device: iPad Pro, pages: "widgetxl kurul gorevler istatistik ayarlar sayac" }
     steps:
       - uses: actions/checkout@v4
       - run: brew install xcodegen && cd ios && xcodegen generate
