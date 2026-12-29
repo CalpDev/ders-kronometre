@@ -32,10 +32,11 @@ Yayındaki giriş anahtarı `.prod.vars` dosyasına yazılır. Bu dosya depoya g
 2. SideStore > Sources > + ile şu kaynağı ekle: `https://github.com/CalpDev/ders-kronometre/releases/latest/download/source.json`
 3. Stopwatch'ı kur. Web sitesinde **Phone**'a bas, çıkan kodu iPhone kamerasıyla okut.
 4. Ana ekrana widget ekle: **Block** (iPhone'da üç boy, iPad'de ayrıca en büyük boy) ve **Timer**.
+5. Sayaç çalışırken kilit ekranında ve Dynamic Island'da canlı görünür. Widget'lar ve canlı sayaç için SideStore'da **Keep App Extensions** seçilmeli; LiveContainer içinde çalışmazlar.
 
 Ücretsiz Apple hesabında imza 7 gün geçerlidir; SideStore yeniler.
 
-**Sınır:** Ücretsiz hesapta anlık bildirim olmadığı için widget, web'deki değişikliği hemen görmez. Uygulama açılınca, widget'taki düğmeye basınca veya iOS izin verdikçe (sayaç yaklaşık 15, kurul 30 dakikada bir) yenilenir. Uygulamanın kendisi anlık senkrondur.
+**Sınır:** Ücretsiz hesapta anlık bildirim olmadığı için widget, web'deki değişikliği hemen görmez. Uygulama açılınca, widget'taki düğmeye basınca veya iOS izin verdikçe (sayaç yaklaşık 15, kurul 30 dakikada bir) yenilenir. Canlı sayaç da web'de durdurulan sayacı uygulama açılınca fark eder. Uygulamanın kendisi anlık senkrondur.
 
 ## Claude eklentisi
 

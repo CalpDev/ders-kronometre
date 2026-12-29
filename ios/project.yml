@@ -26,6 +26,7 @@ targets:
         UISupportedInterfaceOrientations~ipad: [UIInterfaceOrientationPortrait, UIInterfaceOrientationPortraitUpsideDown, UIInterfaceOrientationLandscapeLeft, UIInterfaceOrientationLandscapeRight]
         CFBundleURLTypes: [{ CFBundleURLName: com.derskronometre.app, CFBundleURLSchemes: [kronometre] }]
         ITSAppUsesNonExemptEncryption: false
+        NSSupportsLiveActivities: true
     settings: { base: { PRODUCT_BUNDLE_IDENTIFIER: com.derskronometre.app, ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon } }
   KronometreWidget:
     type: app-extension

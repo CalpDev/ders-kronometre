@@ -34,14 +34,15 @@ struct FinishTask: AppIntent {
     init(_ task: Int) { self.task = task }
     func perform() async throws -> some IntentResult { try await API().data("todos/\(task)/close", "POST"); return .result() }
 }
-struct TimerAction: AppIntent {
+/// LiveActivityIntent uygulamanın sürecinde çalışır; canlı sayaç yalnızca oradan güncellenebilir.
+struct TimerAction: LiveActivityIntent {
     static var title: LocalizedStringResource = "Study timer"
     static var isDiscoverable = false
     @Parameter(title: "Action") var action: String
     init() {}
     init(_ action: String) { self.action = action }
     func perform() async throws -> some IntentResult {
-        _ = try await API().timer(action)
+        await Live.sync(try await API().timer(action))
         WidgetCenter.shared.reloadTimelines(ofKind: "sayac")
         return .result()
     }

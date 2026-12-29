@@ -20,7 +20,7 @@ import WidgetKit
         let changed = state?.timer.rev != s.timer.rev
         offset = s.now - Date().timeIntervalSince1970 * 1000
         state = s
-        if changed { WidgetCenter.shared.reloadTimelines(ofKind: "sayac") }
+        if changed { WidgetCenter.shared.reloadTimelines(ofKind: "sayac"); Task { await Live.sync(s) } }
     }
     func loadStats() async { do { stats = try await API().get("stats") } catch { report(error) } }
     func loadKurul() async {
@@ -53,6 +53,7 @@ import WidgetKit
     func disconnect() {
         stop(); Config.server = ""; Config.key = ""; WidgetState.cache = nil
         state = nil; kurul = nil; stats = nil; ready = false
+        Task { await Live.end() }
         WidgetCenter.shared.reloadAllTimelines()
     }
 

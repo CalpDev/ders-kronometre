@@ -71,9 +71,14 @@ struct DemoRoot: View {
             else if page == "tam" { FullTimer() }
             else if page == "widget" { ScrollView { VStack(spacing: 14) { ForEach(0..<3) { p in HStack(spacing: 14) { box(.small, p, 158, 158); TimerWidgetView(timer: store.timer, start: Date().addingTimeInterval(-store.elapsed() / 1000), message: nil, size: .small).frame(width: 158, height: 158).background(.black, in: RoundedRectangle(cornerRadius: 22)) }; box(.medium, p, 338, 158) } }.frame(maxWidth: .infinity) }.background(Color(white: 0.25)) }
             else if page == "widget2" { ScrollView { VStack(spacing: 14) { ForEach(0..<3) { box(.large, $0, 338, 354) } }.frame(maxWidth: .infinity) }.background(Color(white: 0.25)) }
+            else if page == "canli" { VStack(spacing: 24) { live(true); live(false) }.padding(14).frame(maxWidth: .infinity, maxHeight: .infinity).background(Color(white: 0.25)) }
             else if page == "widgetxl" { VStack(spacing: 30) { box(.extraLarge, 1, 715, 340); box(.extraLarge, 2, 715, 340) }.frame(maxWidth: .infinity, maxHeight: .infinity).background(Color(white: 0.25)) }
             else { Tabs(tab: $page) }
         }
+    }
+    private func live(_ running: Bool) -> some View {
+        let ms = store.elapsed()
+        return LiveLockView(state: .init(subject: running ? "Anatomi" : "Fizyoloji", title: "Kaslar", running: running, start: Date().addingTimeInterval(-ms / 1000), banked: ms)).background(.black, in: RoundedRectangle(cornerRadius: 24))
     }
     private func box(_ size: WidgetSize, _ page: Int, _ w: CGFloat, _ h: CGFloat) -> some View {
         KurulWidgetView(kurul: store.kurul, message: nil, page: page, pick: 0, size: size).frame(width: w, height: h).background(.black).clipShape(RoundedRectangle(cornerRadius: 22))

@@ -37,7 +37,7 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - { device: iPhone, pages: "sayac kurul gorevler istatistik tam widget widget2" }
+          - { device: iPhone, pages: "sayac kurul gorevler istatistik tam widget widget2 canli ada" }
           - { device: iPad Pro, pages: "widgetxl sayac" }
     steps:
       - uses: actions/checkout@v4
@@ -46,12 +46,17 @@ jobs:
         env: { DEVICE: "${{ matrix.device }}", PAGES: "${{ matrix.pages }}" }
         run: |
           set -o pipefail
-          D=$(xcrun simctl list devices available -j | node -e 'const d=Object.entries(JSON.parse(require("fs").readFileSync(0)).devices).filter(e=>e[0].includes("iOS")).flatMap(e=>e[1]).filter(x=>x.name.startsWith(process.argv[1]));console.log(d.at(-1).udid)' "$DEVICE")
+          D=$(xcrun simctl list devices available -j | node -e 'const d=Object.entries(JSON.parse(require("fs").readFileSync(0)).devices).filter(e=>e[0].includes("iOS")).flatMap(e=>e[1]).filter(x=>x.name.startsWith(process.argv[1]));console.log((d.findLast(x=>x.name.includes("Pro"))??d.at(-1)).udid)' "$DEVICE")
           xcrun simctl boot $D
           xcodebuild -project ios/Kronometre.xcodeproj -scheme Kronometre -configuration Debug -sdk iphonesimulator -destination "id=$D" -derivedDataPath sim CODE_SIGNING_ALLOWED=NO build | grep -E "error:|BUILD"
           xcrun simctl bootstatus $D; mkdir shots
           xcrun simctl install $D sim/Build/Products/Debug-iphonesimulator/Kronometre.app
-          for P in $PAGES; do xcrun simctl launch --terminate-running-process $D com.derskronometre.app -demo $P; sleep 5; xcrun simctl io $D screenshot shots/$P.png; done
+          for P in $PAGES; do
+            xcrun simctl launch --terminate-running-process $D com.derskronometre.app -demo $P; sleep 5
+            # Dynamic Island yalnızca uygulama arka plandayken görünür.
+            if [ $P = ada ]; then xcrun simctl launch $D com.apple.Preferences; sleep 5; fi
+            xcrun simctl io $D screenshot shots/$P.png
+          done
       - uses: actions/upload-artifact@v4
         if: always()
         with: { name: "ekranlar-${{ matrix.device }}", path: shots, if-no-files-found: ignore }
