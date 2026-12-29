@@ -1,9 +1,14 @@
 import Foundation
 
 struct TimerInfo: Codable, Equatable {
-    var status: String, subject: String, title: String
-    var taskId: Int?, startedAt: Double?, since: Double?
-    var banked: Double, rev: Int
+    var status: String
+    var subject: String
+    var title: String
+    var taskId: Int?
+    var startedAt: Double?
+    var since: Double?
+    var banked: Double
+    var rev: Int
     var segments: [[Double]]
     var running: Bool { status == "running" }
     var idle: Bool { status == "idle" }
@@ -20,14 +25,34 @@ struct Kurul: Codable {
     struct Best: Codable { var day: String, n: Int }
     struct Bar: Codable, Identifiable { var day: String, n: Int; var id: String { day } }
     struct Pace: Codable { var pace: Int, need: Int, finish: String?, late: Bool, best: Best?, workedDays: Int, span: Int, lessonsDone: Int, lessonsAll: Int, bars: [Bar] }
-    var at: Double, title: String, exam: String?, target: String?
-    var total: Int, done: Int, left: Int, toTarget: Int?, toExam: Int?
-    var start: String, end: String, hasGoal: Bool
-    var burns: [Burn], today: Today, open: [KTask], closed: [DoneTask], stats: Pace
+    var at: Double
+    var title: String
+    var exam: String?
+    var target: String?
+    var total: Int
+    var done: Int
+    var left: Int
+    var toTarget: Int?
+    var toExam: Int?
+    var start: String
+    var end: String
+    var hasGoal: Bool
+    var burns: [Burn]
+    var today: Today
+    var open: [KTask]
+    var closed: [DoneTask]
+    var stats: Pace
 }
 struct Stats: Codable {
     struct Day: Codable, Identifiable { var day: String, ms: Double; var id: String { day } }
     struct Subject: Codable, Identifiable { var name: String, total: Double, week: Double; var id: String { name } }
     struct Session: Codable, Identifiable { var id: Int, subject: String, title: String, startedAt: Double, endedAt: Double, segments: [[Double]], ms: Double }
-    var today: Double, week: Double, total: Double, streak: Int, days: [Day], weeks: [Day], subjects: [Subject], sessions: [Session]
+    var today: Double
+    var week: Double
+    var total: Double
+    var streak: Int
+    var days: [Day]
+    var weeks: [Day]
+    var subjects: [Subject]
+    var sessions: [Session]
 }

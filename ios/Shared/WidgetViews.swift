@@ -6,7 +6,11 @@ enum WidgetSize { case small, medium, large, extraLarge }
 
 /// "D2K3 Slaytlar" widget'ının düzeni: kalan slayt, Bugün ve İstatistik sayfaları.
 struct KurulWidgetView: View {
-    var kurul: Kurul?, message: String?, page: Int, pick: Int, size: WidgetSize
+    var kurul: Kurul?
+    var message: String?
+    var page: Int
+    var pick: Int
+    var size: WidgetSize
     private var small: Bool { size == .small }
     private var compact: Bool { size == .small || size == .medium }
 
@@ -199,7 +203,10 @@ struct KurulWidgetView: View {
 
 struct TimerWidgetView: View {
     /// start: sayaç çalışıyorsa sıfır noktasının telefon saatine çevrilmiş hali.
-    var timer: TimerInfo?, start: Date, message: String?, size: WidgetSize
+    var timer: TimerInfo?
+    var start: Date
+    var message: String?
+    var size: WidgetSize
     var body: some View {
         if let timer {
             let color = timer.idle ? Color.ink : subjectColor(timer.subject), small = size == .small

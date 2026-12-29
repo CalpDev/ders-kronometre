@@ -2,7 +2,9 @@ import SwiftUI
 
 /// Bir günün 24 saati; çalışılan süreler dersin renginde.
 struct DayStrip: View {
-    var day: Date, segments: [(name: String, from: Double, to: Double)], now: Double? = nil
+    var day: Date
+    var segments: [(name: String, from: Double, to: Double)]
+    var now: Double? = nil
     var body: some View {
         Canvas { c, size in
             let bar = CGRect(x: 0, y: (size.height - 10) / 2, width: size.width, height: 10)
@@ -23,7 +25,8 @@ extension Stats { var segments: [(name: String, from: Double, to: Double)] { ses
 
 struct Controls: View {
     @EnvironmentObject private var store: Store
-    var timer: TimerInfo, start: () -> Void
+    var timer: TimerInfo
+    var start: () -> Void
     var body: some View {
         HStack(spacing: 12) {
             Button { timer.running ? store.act("pause") : timer.idle ? start() : store.act("start") } label: { Text(timer.running ? "Pause" : timer.idle ? "Start" : "Resume").foregroundStyle(Color.ground).frame(maxWidth: .infinity, minHeight: 34) }

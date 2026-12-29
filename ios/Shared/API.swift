@@ -20,7 +20,8 @@ enum Config {
 struct APIError: LocalizedError { var text: String; var errorDescription: String? { text } }
 
 struct API {
-    var server = Config.server, key = Config.key
+    var server = Config.server
+    var key = Config.key
 
     func url(_ path: String) throws -> URL {
         guard var parts = URLComponents(string: server + "/api/" + path), parts.scheme == "https" else { throw APIError(text: "Server address must start with https://") }

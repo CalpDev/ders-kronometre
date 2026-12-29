@@ -36,7 +36,9 @@ func countdown(_ n: Int?, _ some: String, _ one: String, _ zero: String) -> Stri
 
 /// Kalan slaytların azalan grafiği; kesikli çizgi plan.
 struct BurnChart: View {
-    var burn: Burn, plan: Bool, color: Color = .ink
+    var burn: Burn
+    var plan: Bool
+    var color: Color = .ink
     var body: some View {
         GeometryReader { g in
             let w = g.size.width, h = g.size.height
@@ -53,7 +55,9 @@ struct BurnChart: View {
     }
 }
 struct Bars: View {
-    var items: [(id: String, value: Int, label: String)], color: Color = .ink, labels = true
+    var items: [(id: String, value: Int, label: String)]
+    var color: Color = .ink
+    var labels = true
     var body: some View {
         let top = max(1, items.map(\.value).max() ?? 1)
         GeometryReader { g in
@@ -70,6 +74,7 @@ struct Bars: View {
     }
 }
 struct Track: View {
-    var part: Double, color: Color
+    var part: Double
+    var color: Color
     var body: some View { GeometryReader { g in ZStack(alignment: .leading) { Color.hair; color.frame(width: g.size.width * min(1, max(0, part))) } }.frame(height: 7).accessibilityHidden(true) }
 }
