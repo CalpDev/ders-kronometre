@@ -37,7 +37,7 @@ import SwiftUI
 struct Tabs: View {
     @EnvironmentObject private var store: Store
     @Binding var tab: String
-    private var tint: Color { if let t = store.timer, !t.idle { return subjectColor(t.subject) } else { return .brand } }
+    private var tint: Color { if let t = store.timer, !t.idle { return subjectColor(t.subject) } else { return .ink } }
     var body: some View {
         TabView(selection: $tab) {
             TimerView().tabItem { Label("Timer", systemImage: "stopwatch") }.tag("sayac")

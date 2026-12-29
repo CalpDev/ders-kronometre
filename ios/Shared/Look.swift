@@ -2,7 +2,7 @@ import SwiftUI
 
 extension Color {
     init(hex: UInt32) { self.init(red: Double(hex >> 16 & 255) / 255, green: Double(hex >> 8 & 255) / 255, blue: Double(hex & 255) / 255) }
-    static let ink = Color(hex: 0xECEDEE), dim = Color(hex: 0x9B9DA3), hair = Color(hex: 0x26272A), lift = Color(hex: 0x17181A), warn = Color(hex: 0xFFB02E), ground = Color(hex: 0x08090C)
+    static let ink = Color(hex: 0xECEDEE), dim = Color(hex: 0x9B9DA3), hair = Color(hex: 0x26272A), lift = Color(hex: 0x17181A), warn = Color(hex: 0xFFB02E), ground = Color(hex: 0x0A0A0B)
 }
 /// Web ile aynı ders renkleri (web/style.css --c0…--c9).
 func subjectColor(_ name: String) -> Color {
@@ -41,7 +41,6 @@ struct BurnChart: View {
     var color: Color = .ink
     /// Çizginin çizilmiş kısmı; uygulamadaki açılış animasyonu için.
     var drawn = 1.0
-    var glow = false
     var body: some View {
         GeometryReader { g in
             let w = g.size.width, h = g.size.height
@@ -50,8 +49,8 @@ struct BurnChart: View {
             if let last = pts.last {
                 Path { p in p.move(to: CGPoint(x: 0, y: h)); pts.forEach { p.addLine(to: $0) }; p.addLine(to: CGPoint(x: last.x, y: h)); p.closeSubpath() }.fill(LinearGradient(colors: [color.opacity(0.34), color.opacity(0.02)], startPoint: .top, endPoint: .bottom)).opacity(drawn)
                 if plan { Path { p in p.move(to: at(0, 1)); p.addLine(to: at(1, 0)) }.stroke(Color.dim, style: StrokeStyle(lineWidth: 1.5, dash: [2, 5])) }
-                Path { p in p.addLines(pts) }.trim(from: 0, to: drawn).stroke(color, style: StrokeStyle(lineWidth: 2.5, lineCap: .round, lineJoin: .round)).shadow(color: glow ? color.opacity(0.7) : Color.clear, radius: 7)
-                Circle().fill(glow ? Color.white : color).frame(width: 9, height: 9).shadow(color: glow ? color : Color.clear, radius: 8).opacity(drawn).position(x: min(w - 5, max(5, last.x)), y: min(h - 5, max(5, last.y)))
+                Path { p in p.addLines(pts) }.trim(from: 0, to: drawn).stroke(color, style: StrokeStyle(lineWidth: 2.5, lineCap: .round, lineJoin: .round))
+                Circle().fill(color).frame(width: 9, height: 9).opacity(drawn).position(x: min(w - 5, max(5, last.x)), y: min(h - 5, max(5, last.y)))
             }
         }
         .accessibilityElement().accessibilityLabel("Slides left chart, \(burn.left) left")

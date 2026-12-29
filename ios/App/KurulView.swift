@@ -11,7 +11,7 @@ struct KurulView: View {
             Group {
                 if let k = store.kurul { if k.total > 0 { list(k) } else { ContentUnavailableView("No slides yet", systemImage: "chart.line.downtrend.xyaxis", description: Text("Add tasks with a slide count and your progress shows up here.")) } } else { ProgressView() }
             }
-            .stage(picked.isEmpty ? .brand : subjectColor(picked))
+            .stage()
             .navigationTitle(store.kurul?.title ?? "Block")
             .toolbar { Button { editing = true } label: { Label("Dates", systemImage: "calendar") }.disabled(store.kurul == nil) }
             .sheet(isPresented: $editing) { if let k = store.kurul { SettingsSheet(kurul: k) } }
@@ -39,22 +39,22 @@ struct KurulView: View {
                 Text(e.name).foregroundStyle(on ? color : Color.ink)
                 Spacer()
                 Text("\(num(e.done))/\(num(e.total))").monospacedDigit().foregroundStyle(Color.dim)
-                Track(part: Double(e.done) / Double(max(1, e.total)), color: color).frame(width: 90).glow(color, radius: 6)
+                Track(part: Double(e.done) / Double(max(1, e.total)), color: color).frame(width: 90)
             }
         }.accessibilityHint("Shows on the chart")
     }
     private func list(_ k: Kurul) -> some View {
         let b = k.burns.first { $0.name == picked } ?? k.burns[0], whole = b.name.isEmpty, s = k.stats
-        let tone: Color = whole ? .brand : subjectColor(b.name)
+        let tone: Color = whole ? .ink : subjectColor(b.name)
         let behind = whole && b.left > 0 && (b.ahead ?? 0) < 0
         let status = planText(b, whole: whole)
         return List {
             Section {
                 VStack(alignment: .leading, spacing: 4) {
                     if !whole { Text(b.name).font(.headline).foregroundStyle(subjectColor(b.name)) }
-                    HStack(alignment: .firstTextBaseline) { Text(b.left > 0 ? num(b.left) : "Done").font(.system(size: 64, weight: .bold)).fontWidth(.condensed).monospacedDigit().contentTransition(.numericText()).glow(tone, radius: 18); if b.left > 0 { Text("slides left").font(.title3.weight(.medium)) } }
+                    HStack(alignment: .firstTextBaseline) { Text(b.left > 0 ? num(b.left) : "Done").font(.system(size: 64, weight: .bold)).monospacedDigit().contentTransition(.numericText()); if b.left > 0 { Text("slides left").font(.title3.weight(.medium)) } }
                     Text(status).foregroundStyle(behind ? Color.warn : Color.dim)
-                    BurnChart(burn: b, plan: whole && k.hasGoal, color: tone, drawn: drawn, glow: true).frame(height: 180).padding(.top, 14)
+                    BurnChart(burn: b, plan: whole && k.hasGoal, color: tone, drawn: drawn).frame(height: 180).padding(.top, 14)
                     HStack { Text(shortDay(k.start)); Spacer(); Text(shortDay(k.end)) }.font(.caption).foregroundStyle(Color.dim)
                 }.padding(.vertical, 6)
                 .onAppear { if calm { drawn = 1 } else { withAnimation(.easeOut(duration: 1.1)) { drawn = 1 } } }
@@ -70,7 +70,7 @@ struct KurulView: View {
                 VStack(alignment: .leading, spacing: 10) {
                     Text("\(num(s.pace)) slides a day").font(.title2.bold())
                     Text(paceText(k)).foregroundStyle(s.late ? Color.warn : Color.dim)
-                    Bars(items: s.bars.map { ($0.day, $0.n, dayNumber($0.day)) }, color: .brand).frame(height: 150).glow(.brand, radius: 10, strength: 0.3)
+                    Bars(items: s.bars.map { ($0.day, $0.n, dayNumber($0.day)) }).frame(height: 150)
                 }.padding(.vertical, 6)
                 LabeledContent("Best day", value: bestText(s))
                 LabeledContent("Days worked", value: "\(s.workedDays) / \(s.span)")

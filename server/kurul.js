@@ -9,9 +9,9 @@ export const subjectOf = title => {
   return SUBJECTS.find(x => x.toLocaleLowerCase("tr") === word) ?? "Other";
 };
 
-/** Önce derse göre (SUBJECTS sırası, sonra diğerleri), ders içinde az slayttan çoğa. */
+/** Önce derse göre (SUBJECTS sırası, sonra diğerleri), ders içinde ders numarasına göre: Anatomi 2, 9, 10. */
 const rank = t => { const i = SUBJECTS.indexOf(t.subject); return i < 0 ? SUBJECTS.length : i; };
-const bySubject = (a, b) => rank(a) - rank(b) || a.subject.localeCompare(b.subject, "tr") || a.slides - b.slides || a.id - b.id;
+const bySubject = (a, b) => rank(a) - rank(b) || a.subject.localeCompare(b.subject, "tr") || clean(a.title).localeCompare(clean(b.title), "tr", { numeric: true }) || a.id - b.id;
 
 /**
  * Widget'ın bütün sayfaları.

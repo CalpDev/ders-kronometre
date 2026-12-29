@@ -45,15 +45,15 @@ struct Face: View {
     var color: Color
     var body: some View {
         ZStack {
-            Circle().fill(color).padding(50).blur(radius: 55).modifier(Breathe(on: timer.running, rest: timer.idle ? 0.14 : 0.08, low: 0.16, high: 0.34))
+            Circle().fill(color).padding(50).blur(radius: 55).modifier(Breathe(on: timer.running, rest: 0, low: 0.1, high: 0.24))
             TimelineView(.periodic(from: .now, by: 1)) { c in
                 let date = max(c.date, Date()), now = store.serverNow(date), elapsed = store.elapsed(date)
                 ZStack {
                     Dial(color: color, segments: segments(now), now: now, elapsed: elapsed, paused: timer.status == "paused")
                     VStack(spacing: 4) {
-                        Text(clock(elapsed)).font(.system(size: 76, weight: .bold)).fontWidth(.condensed).monospacedDigit().lineLimit(1).minimumScaleFactor(0.4)
+                        Text(clock(elapsed)).font(.system(size: 60, weight: .bold)).monospacedDigit().lineLimit(1).minimumScaleFactor(0.4)
                             .contentTransition(.numericText()).animation(.snappy(duration: 0.3), value: Int(elapsed / 1000))
-                            .foregroundStyle(timer.status == "paused" ? Color.dim : Color.ink).glow(timer.running ? color : Color.clear, radius: 18)
+                            .foregroundStyle(timer.status == "paused" ? Color.dim : Color.ink)
                         Text("\(dur((store.stats?.today ?? 0) + elapsed)) today").font(.subheadline).monospacedDigit().foregroundStyle(Color.dim)
                     }.padding(.horizontal, 74)
                 }
@@ -82,7 +82,7 @@ struct TimerView: View {
     var body: some View {
         NavigationStack {
             Group { if let t = store.timer { page(t) } else { ProgressView() } }
-                .stage(color, live: store.timer?.running == true)
+                .stage()
                 .navigationTitle(store.online ? "Timer" : "Connecting…").navigationBarTitleDisplayMode(.inline)
                 .toolbar {
                     ToolbarItem(placement: .topBarLeading) { Menu { Button("Disconnect", role: .destructive) { store.disconnect() } } label: { Label("More", systemImage: "ellipsis") } }
@@ -97,14 +97,14 @@ struct TimerView: View {
         ScrollView {
             VStack(spacing: 22) {
                 if t.idle { chips } else {
-                    VStack(spacing: 2) { Text(t.subject).font(.title3.weight(.semibold)).foregroundStyle(color).glow(color, radius: 14); if !t.title.isEmpty { Text(t.title).foregroundStyle(Color.dim).multilineTextAlignment(.center) } }.frame(minHeight: 48).padding(.horizontal, 20)
+                    VStack(spacing: 2) { Text(t.subject).font(.title3.weight(.semibold)).foregroundStyle(color); if !t.title.isEmpty { Text(t.title).foregroundStyle(Color.dim).multilineTextAlignment(.center) } }.frame(minHeight: 48).padding(.horizontal, 20)
                 }
                 Face(timer: t, color: color)
                 VStack(spacing: 14) {
                     if t.idle {
                         TextField("What are you studying?", text: $title).padding(.horizontal, 16).frame(height: 52)
                             .background(Color.card, in: RoundedRectangle(cornerRadius: 18, style: .continuous))
-                            .overlay { RoundedRectangle(cornerRadius: 18, style: .continuous).strokeBorder(Color.white.opacity(0.08), lineWidth: 1) }
+                            .overlay { RoundedRectangle(cornerRadius: 18, style: .continuous).strokeBorder(Color.hair, lineWidth: 1) }
                     }
                     Controls(timer: t, color: color) { store.act("start", ["subject": subject, "title": title]); title = "" }
                     if !t.idle { Button("Discard") { discarding = true }.foregroundStyle(Color.dim).frame(minHeight: 40) }
@@ -146,7 +146,7 @@ struct TimerView: View {
                 HStack(spacing: 12) {
                     Text(x.name).lineLimit(1)
                     Spacer()
-                    Track(part: x.ms / most, color: subjectColor(x.name)).frame(width: 90).glow(subjectColor(x.name), radius: 6)
+                    Track(part: x.ms / most, color: subjectColor(x.name)).frame(width: 90)
                     Text(dur(x.ms)).monospacedDigit().frame(width: 84, alignment: .trailing)
                 }
             }
@@ -163,7 +163,6 @@ struct FullTimer: View {
         ZStack {
             Color.black.ignoresSafeArea()
             if let t = store.timer {
-                Ambient(color: subjectColor(t.idle ? subject : t.subject), live: t.running)
                 VStack(alignment: .leading, spacing: 0) {
                     HStack {
                         VStack(alignment: .leading) { Text(t.idle ? subject : t.subject).font(.title2.weight(.semibold)).foregroundStyle(subjectColor(t.idle ? subject : t.subject)); if !t.title.isEmpty { Text(t.title).foregroundStyle(Color.dim).lineLimit(1) } }
@@ -172,8 +171,8 @@ struct FullTimer: View {
                     }
                     Spacer(minLength: 0)
                     TimelineView(.periodic(from: .now, by: 1)) { c in
-                        Text(clock(store.elapsed(max(c.date, Date())))).font(.system(size: 420, weight: .bold)).fontWidth(.condensed).monospacedDigit().lineLimit(1).minimumScaleFactor(0.05)
-                            .contentTransition(.numericText()).foregroundStyle(t.status == "paused" ? Color.dim : Color.ink).glow(t.running ? subjectColor(t.subject) : Color.clear, radius: 30).frame(maxWidth: .infinity)
+                        Text(clock(store.elapsed(max(c.date, Date())))).font(.system(size: 420, weight: .bold)).monospacedDigit().lineLimit(1).minimumScaleFactor(0.05)
+                            .contentTransition(.numericText()).foregroundStyle(t.status == "paused" ? Color.dim : Color.ink).frame(maxWidth: .infinity)
                     }
                     Spacer(minLength: 0)
                     Controls(timer: t, color: subjectColor(t.idle ? subject : t.subject)) { store.act("start", ["subject": subject]) }.frame(maxWidth: 460).opacity(controls ? 1 : 0).allowsHitTesting(controls)

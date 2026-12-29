@@ -208,7 +208,7 @@ $("#connect").onclick = () => run(async () => {
   sheet("Connect your phone", [h("p", { class: "dim" }, "After installing the app, scan this with the iPhone camera. The code contains your access key, so don't share it."), box, h("a", { href: link, style: "color:inherit" }, "On your phone? Open it here")], null,
     h("button", { type: "button", class: "link", onclick: () => { $("#sheet").close(); logout(); } }, "Log out"));
 });
-/** Sunucu derse ve slayta göre sıralı yollar; burada yalnızca ders kartlarına bölünür. */
+/** Sunucu derse ve ders numarasına göre sıralı yollar; burada yalnızca ders kartlarına bölünür. */
 function bySubject(tasks, row) {
   return h("div", { class: "groups" }, [...Map.groupBy(tasks, t => t.subject)].map(([name, list]) => h("section", { class: "card group", style: accent(name) },
     h("div", { class: "split head" }, h("h3", {}, name), h("span", { class: "dim num" }, `${num(list.reduce((a, t) => a + t.slides, 0))} slides`)), h("ul", { class: "rows" }, list.map(row)))));
@@ -253,12 +253,6 @@ function countUp(el) {
   const step = now => { const k = Math.min(1, (now - began) / 900); el.textContent = num(Math.round(to * (1 - (1 - k) ** 4))); if (k < 1 && el.isConnected) requestAnimationFrame(step); };
   requestAnimationFrame(step);
 }
-function light() {
-  const t = state?.timer, on = t && t.status !== "idle";
-  const color = page === "kurul" && part && kurul ? colorOf(kurul.burns[part].name) : on ? colorOf(t.subject) : page === "sayac" && key ? colorOf(pick) : "var(--brand)";
-  document.documentElement.style.setProperty("--glow", color);
-  document.body.dataset.timer = t?.status ?? "idle";
-}
 function draw() {
   $("#bar").hidden = !key;
   $("#tabs").style.setProperty("--i", PAGES.findIndex(p => p[0] === page));
@@ -273,7 +267,7 @@ function draw() {
   $("main").replaceChildren(...kids);
   if (fresh && !calm()) document.querySelectorAll("[data-count]").forEach(countUp);
   if (caret != null && $("#note")) { $("#note").focus(); $("#note").setSelectionRange(caret, caret); }
-  light(); drawnStrip = 0; tick();
+  drawnStrip = 0; tick();
 }
 let drawnStrip = 0, drawnTick = -1;
 function tick() {
@@ -289,6 +283,7 @@ function tick() {
     const from = midnight(todayIso()), segs = [...segsOf(), ...live].map(([n, a, b]) => [n, Math.max(a - from, 0), Math.min(b - from, DAY)]).filter(([, a, b]) => b > a);
     day.innerHTML = segs.map(([n, a, b]) => arc(n, a, b)).join("") + `<circle class="now" cx="200" cy="16" r="6" transform="rotate(${(now - from) / DAY * 360} 200 200)"/>`;
   }
+  $("#mini").style.setProperty("--accent", colorOf(state?.timer.subject ?? ""));
   $("#mini").hidden = page === "sayac" || !on || on === "idle"; $("#mini").textContent = `${clock(ms)} ${state?.timer.subject ?? ""}`;
   document.title = on && on !== "idle" ? `${clock(ms)} ${on === "paused" ? "⏸ " : ""}${state.timer.subject}` : "Study Stopwatch";
 }

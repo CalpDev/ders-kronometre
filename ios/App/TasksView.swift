@@ -19,13 +19,13 @@ struct TasksView: View {
     private func list(_ k: Kurul) -> some View {
         return List {
             ForEach(subjects(k.open.map(\.subject)), id: \.self) { name in
-                Section { ForEach(k.open.filter { $0.subject == name }) { row($0) } } header: { Text(name).font(.headline).foregroundStyle(subjectColor(name)).glow(subjectColor(name), radius: 10).textCase(nil) }.listRowBackground(Color.card)
+                Section { ForEach(k.open.filter { $0.subject == name }) { row($0) } } header: { Text(name).font(.headline).foregroundStyle(subjectColor(name)).textCase(nil) }.listRowBackground(Color.card)
             }
             if !k.closed.isEmpty {
                 Section("Done") {
                     ForEach(k.closed) { t in
                         HStack(spacing: 12) {
-                            Button { store.change("todos/\(t.id)/reopen") } label: { Image(systemName: "checkmark.circle.fill").font(.title2).foregroundStyle(subjectColor(t.subject).opacity(0.7)) }.buttonStyle(.borderless).accessibilityLabel("Reopen \(t.title)")
+                            Button { store.change("todos/\(t.id)/reopen") } label: { Image(systemName: "checkmark.square.fill").font(.title2).foregroundStyle(subjectColor(t.subject).opacity(0.7)) }.buttonStyle(.borderless).accessibilityLabel("Reopen \(t.title)")
                             Text(t.title); Spacer(); Text(shortDay(Date(timeIntervalSince1970: t.completedAt / 1000))).font(.subheadline)
                         }.foregroundStyle(Color.dim)
                     }
@@ -40,7 +40,7 @@ struct TasksView: View {
     }
     private func row(_ t: KTask) -> some View {
         HStack(spacing: 12) {
-            Button { finish(t) } label: { Image(systemName: finishing.contains(t.id) ? "checkmark.circle.fill" : "circle").font(.title2).contentTransition(.symbolEffect(.replace)).foregroundStyle(subjectColor(t.subject)).glow(finishing.contains(t.id) ? subjectColor(t.subject) : Color.clear, radius: 8, strength: 0.9) }.buttonStyle(.borderless).accessibilityLabel("Finish \(t.title)")
+            Button { finish(t) } label: { Image(systemName: finishing.contains(t.id) ? "checkmark.square.fill" : "square").font(.title2).contentTransition(.symbolEffect(.replace)).foregroundStyle(subjectColor(t.subject)).glow(finishing.contains(t.id) ? subjectColor(t.subject) : Color.clear, radius: 8, strength: 0.9) }.buttonStyle(.borderless).accessibilityLabel("Finish \(t.title)")
             Button { editing = t } label: {
                 HStack {
                     VStack(alignment: .leading) { Text(t.title); if !t.topic.isEmpty { Text(t.topic).font(.subheadline).foregroundStyle(Color.dim) } }

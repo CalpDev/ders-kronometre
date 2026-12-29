@@ -1,6 +1,7 @@
 import SwiftUI
 
-extension Color { static let brand = Color(hex: 0x7C8CFF), card = Color.white.opacity(0.05) }
+/// Widget ile aynı görünüm: siyah zemin, beyaz grafik, gri çizgi; renk yalnızca derslerde.
+extension Color { static let card = Color(hex: 0x111214) }
 
 /// Açıkken yavaşça parlayıp sönen görünüm. "Hareketi Azalt" açıksa sabit kalır.
 struct Breathe: ViewModifier {
@@ -18,33 +19,14 @@ struct Breathe: ViewModifier {
             }
     }
 }
-/// Ortam ışığı: rengi o anki dersten gelir.
-struct Ambient: View {
-    var color: Color
-    var live = false
-    var body: some View {
-        GeometryReader { g in
-            let reach = max(g.size.width, g.size.height)
-            ZStack {
-                Color.ground
-                RadialGradient(colors: [color.opacity(0.36), .clear], center: UnitPoint(x: 0.3, y: -0.04), startRadius: 0, endRadius: reach * 0.6)
-                    .modifier(Breathe(on: live, rest: 0.6, low: 0.6, high: 1))
-                RadialGradient(colors: [color.opacity(0.13), .clear], center: UnitPoint(x: 1, y: 1.05), startRadius: 0, endRadius: reach * 0.5)
-            }
-        }
-        .ignoresSafeArea().animation(.easeInOut(duration: 0.8), value: color)
-    }
-}
 extension View {
-    /// Sayfa zemini: listelerin gri arka planı yerine ortam ışığı.
-    func stage(_ color: Color = .brand, live: Bool = false) -> some View {
-        scrollContentBackground(.hidden).frame(maxWidth: .infinity, maxHeight: .infinity).background { Ambient(color: color, live: live) }
-    }
+    /// Sayfa zemini: listelerin gri arka planı yerine siyah.
+    func stage() -> some View { scrollContentBackground(.hidden).frame(maxWidth: .infinity, maxHeight: .infinity).background(Color.black.ignoresSafeArea()) }
     func glow(_ color: Color, radius: CGFloat = 10, strength: Double = 0.55) -> some View { shadow(color: color.opacity(strength), radius: radius) }
     func cardBox() -> some View {
         padding(18).frame(maxWidth: .infinity, alignment: .leading)
             .background(Color.card, in: RoundedRectangle(cornerRadius: 24, style: .continuous))
-            .overlay { RoundedRectangle(cornerRadius: 24, style: .continuous).strokeBorder(Color.white.opacity(0.08), lineWidth: 1) }
+            .overlay { RoundedRectangle(cornerRadius: 24, style: .continuous).strokeBorder(Color.hair, lineWidth: 1) }
     }
 }
 struct GlowButton: ButtonStyle {
@@ -54,9 +36,8 @@ struct GlowButton: ButtonStyle {
         let shape = RoundedRectangle(cornerRadius: 18, style: .continuous), down = configuration.isPressed
         return configuration.label.font(.headline).foregroundStyle(filled ? Color.ground : Color.ink)
             .frame(maxWidth: .infinity, minHeight: 54)
-            .background(filled ? color : Color.white.opacity(0.08), in: shape)
-            .overlay { shape.strokeBorder(Color.white.opacity(filled ? 0.28 : 0.12), lineWidth: 1) }
-            .shadow(color: filled ? color.opacity(down ? 0.7 : 0.4) : Color.clear, radius: down ? 26 : 16)
+            .background(filled ? color : Color.hair, in: shape)
+            .shadow(color: filled ? color.opacity(down ? 0.5 : 0) : Color.clear, radius: 18)
             .scaleEffect(down ? 0.96 : 1).animation(.spring(duration: 0.3), value: down)
     }
 }
@@ -69,8 +50,7 @@ struct Chip: View {
         Button(action: action) {
             Text(name).font(.subheadline.weight(.semibold)).foregroundStyle(on ? color : Color.dim).padding(.horizontal, 16).frame(height: 40)
                 .background(on ? color.opacity(0.16) : Color.card, in: Capsule())
-                .overlay { Capsule().strokeBorder(on ? color.opacity(0.55) : Color.white.opacity(0.08), lineWidth: 1) }
-                .glow(on ? color : Color.clear, radius: 10, strength: 0.35)
+                .overlay { Capsule().strokeBorder(on ? color.opacity(0.55) : Color.hair, lineWidth: 1) }
         }.buttonStyle(.plain).accessibilityAddTraits(on ? .isSelected : [])
     }
 }
@@ -99,13 +79,13 @@ struct Dial: View {
     private func drawDay(_ context: GraphicsContext, _ center: CGPoint, _ radius: CGFloat) {
         let day = 86_400_000.0, start = Calendar.current.startOfDay(for: Date(timeIntervalSince1970: now / 1000)).timeIntervalSince1970 * 1000
         let ring = CGRect(x: center.x - radius, y: center.y - radius, width: radius * 2, height: radius * 2)
-        context.stroke(Path(ellipseIn: ring), with: .color(Color.white.opacity(0.08)), lineWidth: 9)
+        context.stroke(Path(ellipseIn: ring), with: .color(.hair), lineWidth: 9)
         for s in segments where s.to > start && s.from < start + day {
             let from = max(0, (s.from - start) / day), to = min(1, max(from + 0.001, (s.to - start) / day)), tone = subjectColor(s.name)
             var arc = Path()
             arc.addArc(center: center, radius: radius, startAngle: .degrees(from * 360 - 90), endAngle: .degrees(to * 360 - 90), clockwise: false)
             var lit = context
-            lit.addFilter(.shadow(color: tone.opacity(0.8), radius: 6))
+            lit.addFilter(.shadow(color: tone.opacity(0.5), radius: 4))
             lit.stroke(arc, with: .color(tone), style: StrokeStyle(lineWidth: 9, lineCap: .round))
         }
         let mark = point(center, radius, (now - start) / day)
