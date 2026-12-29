@@ -10,7 +10,7 @@ const fields = {
 const TOOLS = [
   { name: "kurul", readOnly: true, description: "Kurul görevleri (kimlikleriyle), kalan slayt, plana göre durum, sınava kalan gün.", props: {}, run: room => room.kurul(ZONE) },
   { name: "gorev_ekle", description: "Bir veya daha çok kurul görevi ekler.", required: ["tasks"],
-    props: { tasks: { type: "array", minItems: 1, maxItems: 200, items: { type: "object", properties: fields, required: ["title"] } } }, run: (room, a) => ({ ids: room.addTodos(a.tasks) }) },
+    props: { tasks: { type: "array", minItems: 1, maxItems: 200, items: { type: "object", properties: { ...fields, completedAt: str("Zaten bitmiş görevin bitiş anı, ISO 8601") }, required: ["title"] } } }, run: (room, a) => ({ ids: room.addTodos(a.tasks) }) },
   { name: "gorev_guncelle", description: "Bir görevin yalnızca verilen alanlarını değiştirir.", required: ["id"], props: { id: { type: "integer" }, ...fields }, run: (room, { id, ...b }) => { room.editTodo(id, b); return { ok: true }; } },
   { name: "gorev_bitir", description: "Görevleri bitti işaretler; done=false geri açar.", required: ["ids"], props: { ids, done: { type: "boolean" } }, run: (room, a) => { room.finishTodos(a.ids, a.done !== false); return { ok: true }; } },
   { name: "gorev_sil", destructive: true, description: "Görevleri kalıcı olarak siler. Biten görev için gorev_bitir kullan.", required: ["ids"], props: { ids }, run: (room, a) => { room.deleteTodos(a.ids); return { ok: true }; } },

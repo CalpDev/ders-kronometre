@@ -43,4 +43,13 @@ test("yılbaşından sonra hedef sınav, bugün boşsa en yakın gün, boş list
   assert.equal(kurulOf(settings, tasks, at("2027-01-02T12:00:00"), Z).end, "2027-01-15");
   assert.equal(kurulOf({ ...settings, exam: null }, [], at("2027-01-02T12:00:00"), Z).today.mode, "bos");
 });
+test("görevler önce derse, sonra slayta göre sıralanır; bitenlerin hepsi gelir", () => {
+  const mixed = [task(1, "LAB 1", "", "LAB", 5, null), task(2, "Anatomi 2", "", "Anatomi", 90, null), task(3, "Kitap", "", "Other", 0, null), task(4, "Anatomi 1", "", "Anatomi", 30, "2026-12-31"), task(5, "Histoloji 1", "", "Histoloji", 50, "2026-12-30")];
+  const k = kurulOf(settings, mixed, at("2026-12-29T12:00:00"), Z);
+  assert.deepEqual(k.open.map(t => t.id), [4, 2, 5, 1, 3]);
+  assert.equal(k.today.day, "2026-12-30"); // En yakın gün sıralamadan bağımsız
+  const done = Array.from({ length: 20 }, (_, i) => task(i + 1, "Anatomi", "", "Anatomi", 20 - i, null, at("2026-12-28T12:00:00")));
+  const c = kurulOf(settings, done, at("2026-12-29T12:00:00"), Z).closed;
+  assert.equal(c.length, 20); assert.equal(c[0].slides, 1);
+});
 test("ders başlıktan bulunur", () => assert.deepEqual(["(Gün 1'den) Anatomi 5", "LAB 2", "lab-3", "Kitap al"].map(subjectOf), ["Anatomi", "LAB", "LAB", "Other"]));

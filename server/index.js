@@ -17,6 +17,14 @@ const date = v => {
 };
 const count = v => { const n = Math.floor(Number(v ?? 0)); if (!(n >= 0 && n <= 10000)) throw new RangeError("Invalid slide count"); return n; };
 
+/** Başka yerden aktarılan bitmiş görevin bitiş anı (ISO); yoksa görev açıktır. */
+const finished = v => {
+  if (v == null || v === "") return null;
+  const at = Date.parse(v);
+  if (!(at > 0 && at <= Date.now())) throw new RangeError(`Invalid completion time: ${v}`);
+  return at;
+};
+
 async function sameKey(given, expected) {
   const hash = s => crypto.subtle.digest("SHA-256", new TextEncoder().encode(s));
   const [a, b] = await Promise.all([hash(given), hash(expected)]);
@@ -116,9 +124,9 @@ export class Room extends DurableObject {
     const rows = list.map(b => {
       const title = text(b?.title, 200);
       if (!title) throw new RangeError("Task title is empty");
-      return [title, text(b.topic, 300), text(b.subject, 40) || subjectOf(title), count(b.slides), date(b.due)];
+      return [title, text(b.topic, 300), text(b.subject, 40) || subjectOf(title), count(b.slides), date(b.due), finished(b.completedAt)];
     });
-    const ids = rows.map(r => this.sql.exec("INSERT INTO todos (title, topic, subject, slides, due) VALUES (?, ?, ?, ?, ?) RETURNING id", ...r).one().id);
+    const ids = rows.map(r => this.sql.exec("INSERT INTO todos (title, topic, subject, slides, due, completed_at) VALUES (?, ?, ?, ?, ?, ?) RETURNING id", ...r).one().id);
     this.broadcast({ type: "kurul" });
     return ids;
   }

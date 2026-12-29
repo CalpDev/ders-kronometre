@@ -9,6 +9,10 @@ export const subjectOf = title => {
   return SUBJECTS.find(x => x.toLocaleLowerCase("tr") === word) ?? "Other";
 };
 
+/** Önce derse göre (SUBJECTS sırası, sonra diğerleri), ders içinde az slayttan çoğa. */
+const rank = t => { const i = SUBJECTS.indexOf(t.subject); return i < 0 ? SUBJECTS.length : i; };
+const bySubject = (a, b) => rank(a) - rank(b) || a.subject.localeCompare(b.subject, "tr") || a.slides - b.slides || a.id - b.id;
+
 /**
  * Widget'ın bütün sayfaları.
  * settings: { name, exam, target }, tasks: [{ id, title, topic, subject, slides, due, completedAt }]
@@ -44,10 +48,10 @@ export function kurulOf(settings, tasks, now, zone) {
   };
 
   const open = opened.map(({ completedAt, ...t }) => { const day = parseIso(t.due); return { ...t, late: day != null && day < today, day }; })
-    .sort((a, b) => (a.day ?? 1e6) - (b.day ?? 1e6) || a.id - b.id);
+    .sort(bySubject);
   // Bugün ve gecikenler; yoksa en yakın gün; hiç tarih yoksa sıradaki dersler.
-  const dueNow = open.filter(t => t.day != null && t.day <= today), later = open.filter(t => t.day > today);
-  const near = dueNow.length || !later.length ? null : later[0].day;
+  const dueNow = open.filter(t => t.day != null && t.day <= today), later = open.filter(t => t.day != null && t.day > today);
+  const near = dueNow.length || !later.length ? null : Math.min(...later.map(t => t.day));
   const rows = dueNow.length ? dueNow : near != null ? later.filter(t => t.day === near) : open.slice(0, 10);
 
   const per = new Map(); all.forEach(([, n, d]) => per.set(d, (per.get(d) ?? 0) + n));
@@ -62,7 +66,7 @@ export function kurulOf(settings, tasks, now, zone) {
     burns: [burn(null, done, total), ...list.map(e => burn(e.name, e.done, e.total))],
     today: { mode: dueNow.length ? "bugun" : near != null ? "yakin" : rows.length ? "sirada" : "bos", day: near == null ? null : iso(near), slides: rows.reduce((a, t) => a + t.slides, 0), tasks: rows.map(strip) },
     open: open.map(strip),
-    closed: closed.sort((a, b) => b.completedAt - a.completedAt).slice(0, 15),
+    closed: closed.sort(bySubject),
     stats: {
       pace: Math.round(pace), need: left && days > 0 ? Math.ceil(left / days) : 0,
       finish: finish == null ? null : iso(finish), late: finish != null && goal != null && finish > goal,
