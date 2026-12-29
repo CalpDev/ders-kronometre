@@ -2,16 +2,16 @@ import Foundation
 
 /// Uygulama ile widget'ın ortak ayarları.
 enum Config {
-    /// SideStore imzalarken grup adını değiştirir. Yeni adı eski sürümleri Info.plist'e ALTAppGroups olarak yazar,
-    /// yenileri yazmaz; ikisinde de geçerli olan ad imza profilindedir. Erişilemiyorsa nil.
+    /// İmzalayan araçlar grup adını değiştirebilir. SideStore'un bazı sürümleri yeni adı ALTAppGroups olarak yazar;
+    /// her araçta geçerli olan ad imza profilindedir. Hiçbirine erişilemiyorsa nil.
     static let group: String? = {
         let base = "group.com.derskronometre.app"
         var names = Bundle.main.object(forInfoDictionaryKey: "ALTAppGroups") as? [String] ?? []
         if let url = Bundle.main.url(forResource: "embedded", withExtension: "mobileprovision"), let data = try? Data(contentsOf: url) {
             let text = String(decoding: data, as: UTF8.self)
-            names += text.matches(of: /<string>(group\.[^<]+)<\/string>/).map { String($0.1) }
+            names += text.matches(of: #/<string>(group\.[^<]+)</string>/#).map { String($0.1) }
         }
-        return (Set(names.filter { $0.hasPrefix(base) }).sorted() + [base]).first { FileManager.default.containerURL(forSecurityApplicationGroupIdentifier: $0) != nil }
+        return (Set(names.filter { $0.hasPrefix(base) }).sorted() + [base] + Set(names).sorted()).first { FileManager.default.containerURL(forSecurityApplicationGroupIdentifier: $0) != nil }
     }()
     static let defaults: UserDefaults = {
         guard let group, let shared = UserDefaults(suiteName: group) else { return .standard }
