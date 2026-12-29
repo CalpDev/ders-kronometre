@@ -48,7 +48,9 @@ struct Tabs: View {
 }
 struct ConnectView: View {
     @EnvironmentObject private var store: Store
-    @State private var server = "", key = "", busy = false
+    @State private var server = ""
+    @State private var key = ""
+    @State private var busy = false
     var body: some View {
         NavigationStack {
             Form {

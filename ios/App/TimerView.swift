@@ -35,7 +35,11 @@ struct Controls: View {
 struct TimerView: View {
     @EnvironmentObject private var store: Store
     @AppStorage("subject") private var subject = "General"
-    @State private var title = "", full = false, adding = false, newSubject = "", discarding = false
+    @State private var title = ""
+    @State private var full = false
+    @State private var adding = false
+    @State private var newSubject = ""
+    @State private var discarding = false
     var body: some View {
         NavigationStack {
             Group { if let t = store.timer { list(t) } else { ProgressView() } }

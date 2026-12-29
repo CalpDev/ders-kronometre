@@ -69,12 +69,17 @@ struct KurulWidgetView: View {
         }.padding(.top, small ? 12 : 10).padding(.leading, small ? 16 : 20).padding(.trailing, small ? 8 : 12)
     }
 
+    private func statusText(_ k: Kurul, _ b: Burn, whole: Bool) -> String {
+        if k.total == 0 { return "No slides yet" }
+        guard whole, b.left > 0, let ahead = b.ahead else { return "\(num(b.done))/\(num(b.total)) done" }
+        if ahead == 0 { return "On plan" }
+        return "\(num(abs(ahead)))" + (small ? "" : " slides") + (ahead < 0 ? " behind" : " ahead")
+    }
     private func overview(_ k: Kurul) -> some View {
         let picked = compact && !k.burns.isEmpty ? pick % k.burns.count : 0
         let b = k.burns.indices.contains(picked) ? k.burns[picked] : Burn(name: "", done: 0, total: 0, left: 0, daily: 0, ahead: nil, points: [])
         let behind = picked == 0 && b.left > 0 && (b.ahead ?? 0) < 0
-        let status = k.total == 0 ? "No slides yet" : picked > 0 || b.ahead == nil || b.left == 0 ? "\(num(b.done))/\(num(b.total)) done"
-            : b.ahead == 0 ? "On plan" : behind ? "\(num(-(b.ahead ?? 0))) \(small ? "behind" : "slides behind")" : small ? "\(num(b.ahead ?? 0)) ahead" : "\(num(b.ahead ?? 0)) slides ahead"
+        let status = statusText(k, b, whole: picked == 0)
         let color = picked > 0 ? subjectColor(b.name) : Color.ink
         let year = countdown(k.toTarget, "to target", "Target tomorrow", "Target today"), exam = countdown(k.toExam, "to exam", "Exam tomorrow", "Exam today")
         return VStack(alignment: .leading, spacing: 0) {
@@ -111,10 +116,25 @@ struct KurulWidgetView: View {
         }.frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
     }
 
+    private func headText(_ d: Kurul.Today, _ near: String) -> String {
+        switch d.mode {
+        case "bugun": return "Today"
+        case "yakin": return small ? near : "Today is clear"
+        case "sirada": return "Next up"
+        default: return "No tasks"
+        }
+    }
+    private func metaText(_ d: Kurul.Today, _ near: String) -> String {
+        guard !d.tasks.isEmpty else { return "" }
+        var parts = d.mode == "yakin" ? [near] : []
+        parts.append("\(d.tasks.count) task" + (d.tasks.count == 1 ? "" : "s"))
+        if d.slides > 0 { parts.append("\(num(d.slides)) slides") }
+        return parts.joined(separator: ", ")
+    }
     private func today(_ k: Kurul) -> some View {
         let d = k.today, near = d.day.map { shortDay($0) } ?? ""
-        let head = d.mode == "bugun" ? "Today" : d.mode == "yakin" ? (small ? near : "Today is clear") : d.mode == "sirada" ? "Next up" : "No tasks"
-        let meta = d.tasks.isEmpty ? "" : (d.mode == "yakin" ? near + ", " : "") + "\(d.tasks.count) task\(d.tasks.count == 1 ? "" : "s")" + (d.slides > 0 ? ", \(num(d.slides)) slides" : "")
+        let head = headText(d, near)
+        let meta = metaText(d, near)
         let room = [WidgetSize.small: 3, .medium: 2, .large: 6, .extraLarge: 7][size] ?? 3
         return VStack(alignment: .leading, spacing: 0) {
             if compact { bar(head, meta) } else {

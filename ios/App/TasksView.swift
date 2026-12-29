@@ -3,7 +3,9 @@ import SwiftUI
 struct TasksView: View {
     @EnvironmentObject private var store: Store
     @Binding var tab: String
-    @State private var adding = false, editing: KTask?
+    @State private var adding = false
+    @State private var editing: KTask?
+    init(tab: Binding<String>) { _tab = tab }
     var body: some View {
         NavigationStack {
             Group { if let k = store.kurul { list(k) } else { ProgressView() } }
@@ -54,7 +56,10 @@ struct TaskSheet: View {
     @EnvironmentObject private var store: Store
     @Environment(\.dismiss) private var dismiss
     var task: KTask?
-    @State private var title: String, topic: String, slides: Int?, due: Date?
+    @State private var title: String
+    @State private var topic: String
+    @State private var slides: Int?
+    @State private var due: Date?
     init(task: KTask?) { self.task = task; _title = State(initialValue: task?.title ?? ""); _topic = State(initialValue: task?.topic ?? ""); _slides = State(initialValue: task.flatMap { $0.slides > 0 ? $0.slides : nil }); _due = State(initialValue: task?.due.map(isoDate)) }
     var body: some View {
         NavigationStack {

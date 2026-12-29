@@ -2,7 +2,8 @@ import SwiftUI
 
 struct KurulView: View {
     @EnvironmentObject private var store: Store
-    @State private var picked = "", editing = false
+    @State private var picked = ""
+    @State private var editing = false
     var body: some View {
         NavigationStack {
             Group {
@@ -14,10 +15,35 @@ struct KurulView: View {
             .refreshable { await store.loadKurul() }
         }
     }
+    private func planText(_ b: Burn, whole: Bool) -> String {
+        guard whole, b.left > 0, let ahead = b.ahead else { return "\(num(b.done)) of \(num(b.total)) slides done" }
+        if ahead == 0 { return "Right on plan" }
+        return ahead < 0 ? "\(num(-ahead)) slides behind plan" : "\(num(ahead)) slides ahead of plan"
+    }
+    private func bestText(_ s: Kurul.Pace) -> String {
+        guard let best = s.best else { return "—" }
+        return "\(shortDay(best.day)), \(num(best.n)) slides"
+    }
+    private func paceText(_ k: Kurul) -> String {
+        if k.left == 0 { return "All done" }
+        guard let finish = k.stats.finish else { return "Nothing finished yet" }
+        return "Done by \(shortDay(finish)) at this pace"
+    }
+    private func subjectRow(_ e: Burn) -> some View {
+        let on = picked == e.name, color = subjectColor(e.name)
+        return Button { withAnimation { picked = on ? "" : e.name } } label: {
+            HStack(spacing: 12) {
+                Text(e.name).foregroundStyle(on ? color : Color.ink)
+                Spacer()
+                Text("\(num(e.done))/\(num(e.total))").monospacedDigit().foregroundStyle(Color.dim)
+                Track(part: Double(e.done) / Double(max(1, e.total)), color: color).frame(width: 90)
+            }
+        }.accessibilityHint("Shows on the chart")
+    }
     private func list(_ k: Kurul) -> some View {
         let b = k.burns.first { $0.name == picked } ?? k.burns[0], whole = b.name.isEmpty, s = k.stats
         let behind = whole && b.left > 0 && (b.ahead ?? 0) < 0
-        let status = !whole || b.ahead == nil || b.left == 0 ? "\(num(b.done)) of \(num(b.total)) slides done" : behind ? "\(num(-(b.ahead ?? 0))) slides behind plan" : b.ahead == 0 ? "Right on plan" : "\(num(b.ahead ?? 0)) slides ahead of plan"
+        let status = planText(b, whole: whole)
         return List {
             Section {
                 VStack(alignment: .leading, spacing: 4) {
@@ -32,19 +58,15 @@ struct KurulView: View {
                 if let n = k.toExam, n >= 0 { LabeledContent("Until exam", value: "\(n) day\(n == 1 ? "" : "s")") }
             }
             Section("Subjects") {
-                ForEach(k.burns.dropFirst()) { e in
-                    Button { withAnimation { picked = picked == e.name ? "" : e.name } } label: {
-                        HStack(spacing: 12) { Text(e.name).foregroundStyle(picked == e.name ? subjectColor(e.name) : Color.ink); Spacer(); Text("\(num(e.done))/\(num(e.total))").monospacedDigit().foregroundStyle(Color.dim); Track(part: Double(e.done) / Double(max(1, e.total)), color: subjectColor(e.name)).frame(width: 90) }
-                    }.accessibilityHint("Shows on the chart")
-                }
+                ForEach(Array(k.burns.dropFirst())) { subjectRow($0) }
             }
             Section("Pace") {
                 VStack(alignment: .leading, spacing: 10) {
                     Text("\(num(s.pace)) slides a day").font(.title2.bold())
-                    Text(k.left == 0 ? "All done" : s.finish.map { "Done by \(shortDay($0)) at this pace" } ?? "Nothing finished yet").foregroundStyle(s.late ? Color.warn : Color.dim)
+                    Text(paceText(k)).foregroundStyle(s.late ? Color.warn : Color.dim)
                     Bars(items: s.bars.map { ($0.day, $0.n, dayNumber($0.day)) }).frame(height: 150)
                 }.padding(.vertical, 6)
-                LabeledContent("Best day", value: s.best.map { "\(shortDay($0.day)), \(num($0.n)) slides" } ?? "—")
+                LabeledContent("Best day", value: bestText(s))
                 LabeledContent("Days worked", value: "\(s.workedDays) / \(s.span)")
                 LabeledContent("Lectures done", value: "\(s.lessonsDone) / \(s.lessonsAll)")
             }
@@ -63,7 +85,9 @@ struct OptionalDate: View {
 struct SettingsSheet: View {
     @EnvironmentObject private var store: Store
     @Environment(\.dismiss) private var dismiss
-    @State private var name: String, target: Date?, exam: Date?
+    @State private var name: String
+    @State private var target: Date?
+    @State private var exam: Date?
     init(kurul: Kurul) { _name = State(initialValue: kurul.title); _target = State(initialValue: kurul.target.map(isoDate)); _exam = State(initialValue: kurul.exam.map(isoDate)) }
     var body: some View {
         NavigationStack {
