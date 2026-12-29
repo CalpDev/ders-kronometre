@@ -2,15 +2,24 @@ import Foundation
 
 /// Uygulama ile widget'ın ortak ayarları.
 enum Config {
-    /// SideStore imzalarken grup adını değiştirir ve yenisini Info.plist'e ALTAppGroups olarak yazar.
-    static let group: String = {
+    /// SideStore imzalarken grup adını değiştirir. Yeni adı eski sürümleri Info.plist'e ALTAppGroups olarak yazar,
+    /// yenileri yazmaz; ikisinde de geçerli olan ad imza profilindedir. Erişilemiyorsa nil.
+    static let group: String? = {
         let base = "group.com.derskronometre.app"
-        let renamed = Bundle.main.object(forInfoDictionaryKey: "ALTAppGroups") as? [String]
-        return renamed?.first { $0.hasPrefix(base) } ?? base
+        var names = Bundle.main.object(forInfoDictionaryKey: "ALTAppGroups") as? [String] ?? []
+        if let url = Bundle.main.url(forResource: "embedded", withExtension: "mobileprovision"), let data = try? Data(contentsOf: url) {
+            let text = String(decoding: data, as: UTF8.self)
+            names += text.matches(of: /<string>(group\.[^<]+)<\/string>/).map { String($0.1) }
+        }
+        return (Set(names.filter { $0.hasPrefix(base) }).sorted() + [base]).first { FileManager.default.containerURL(forSecurityApplicationGroupIdentifier: $0) != nil }
     }()
     static let defaults: UserDefaults = {
-        guard FileManager.default.containerURL(forSecurityApplicationGroupIdentifier: group) != nil else { return .standard }
-        return UserDefaults(suiteName: group) ?? .standard
+        guard let group, let shared = UserDefaults(suiteName: group) else { return .standard }
+        // Grup bulunamadığı sürümlerde uygulamanın kendi alanına yazılmış giriş bilgileri taşınır.
+        if shared.string(forKey: "key") == nil {
+            for name in ["server", "key"] { if let old = UserDefaults.standard.string(forKey: name) { shared.set(old, forKey: name); UserDefaults.standard.removeObject(forKey: name) } }
+        }
+        return shared
     }()
     static var server: String { get { defaults.string(forKey: "server") ?? "" } set { defaults.set(newValue, forKey: "server") } }
     static var key: String { get { defaults.string(forKey: "key") ?? "" } set { defaults.set(newValue, forKey: "key") } }

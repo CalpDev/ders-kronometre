@@ -3,7 +3,7 @@ import SwiftUI
 import WidgetKit
 
 extension WidgetFamily { var size: WidgetSize { switch self { case .systemSmall: .small; case .systemMedium: .medium; case .systemExtraLarge: .extraLarge; default: .large } } }
-private let notReady = "Open the app and connect to your server first"
+private let notReady = Config.group == nil ? "The widget can't reach the app's data. Reinstall the app with SideStore and keep its app extensions." : "Open the app and connect to your server first"
 
 struct KurulEntry: TimelineEntry { var date: Date; var kurul: Kurul?; var message: String?; var page = 0; var pick = 0 }
 struct KurulProvider: TimelineProvider {
