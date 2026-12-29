@@ -1,0 +1,7 @@
+node_modules/
+.wrangler/
+.dev.vars
+*.ipa
+ios/*.xcodeproj/
+ios/build/
+.prod.vars

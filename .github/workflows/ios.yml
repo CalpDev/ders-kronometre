@@ -1,0 +1,57 @@
+name: iOS
+on:
+  push: { branches: [main], paths: [ios/**, scripts/source.mjs, .github/workflows/ios.yml] }
+  workflow_dispatch:
+permissions: { contents: write }
+concurrency: { group: ios, cancel-in-progress: true }
+jobs:
+  build:
+    runs-on: macos-latest
+    timeout-minutes: 45
+    env: { VERSION: "1.0.${{ github.run_number }}" }
+    steps:
+      - uses: actions/checkout@v4
+      - run: brew install xcodegen && cd ios && xcodegen generate
+      - name: İmzasız derle
+        run: |
+          set -o pipefail
+          xcodebuild -project ios/Kronometre.xcodeproj -scheme Kronometre -configuration Release -sdk iphoneos -destination generic/platform=iOS -derivedDataPath build \
+            MARKETING_VERSION=$VERSION CURRENT_PROJECT_VERSION=${{ github.run_number }} CODE_SIGNING_ALLOWED=NO build | grep -E "error:|warning: .*swift|BUILD" 
+      - name: IPA paketle
+        run: |
+          APP=build/Build/Products/Release-iphoneos/Kronometre.app
+          # SideStore gerekli izinleri imzadan okur; bu yüzden izinler geçici (ad-hoc) imzayla eklenir.
+          codesign -f -s - --entitlements ios/Widget/Widget.entitlements $APP/PlugIns/KronometreWidget.appex
+          codesign -f -s - --entitlements ios/App/App.entitlements $APP
+          codesign -d --entitlements - $APP
+          mkdir Payload && cp -R $APP Payload/ && zip -qry Kronometre.ipa Payload
+          node scripts/source.mjs Kronometre.ipa $VERSION ${{ github.run_number }} ${{ github.repository }}
+          cp ios/App/Assets.xcassets/AppIcon.appiconset/icon.png icon.png
+      - name: Yayınla
+        env: { GH_TOKEN: "${{ github.token }}" }
+        run: gh release create v$VERSION Kronometre.ipa source.json icon.png --title "Kronometre $VERSION" --notes "SideStore ile kurulur." --latest
+  screens:
+    runs-on: macos-latest
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { device: iPhone, pages: "sayac kurul gorevler istatistik tam widget widget2" }
+          - { device: iPad Pro, pages: "widgetxl sayac" }
+    steps:
+      - uses: actions/checkout@v4
+      - run: brew install xcodegen && cd ios && xcodegen generate
+      - name: Ekran görüntüleri
+        env: { DEVICE: "${{ matrix.device }}", PAGES: "${{ matrix.pages }}" }
+        run: |
+          set -o pipefail
+          D=$(xcrun simctl list devices available -j | node -e 'const d=Object.entries(JSON.parse(require("fs").readFileSync(0)).devices).filter(e=>e[0].includes("iOS")).flatMap(e=>e[1]).filter(x=>x.name.startsWith(process.argv[1]));console.log(d.at(-1).udid)' "$DEVICE")
+          xcrun simctl boot $D
+          xcodebuild -project ios/Kronometre.xcodeproj -scheme Kronometre -configuration Debug -sdk iphonesimulator -destination "id=$D" -derivedDataPath sim CODE_SIGNING_ALLOWED=NO build | grep -E "error:|BUILD"
+          xcrun simctl bootstatus $D; mkdir shots
+          xcrun simctl install $D sim/Build/Products/Debug-iphonesimulator/Kronometre.app
+          for P in $PAGES; do xcrun simctl launch --terminate-running-process $D com.derskronometre.app -demo $P; sleep 5; xcrun simctl io $D screenshot shots/$P.png; done
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: "ekranlar-${{ matrix.device }}", path: shots, if-no-files-found: ignore }

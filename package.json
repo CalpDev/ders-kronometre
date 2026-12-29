@@ -1,0 +1,17 @@
+{
+  "name": "ders-kronometre",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "start": "node scripts/setup.mjs && wrangler dev --port 8787",
+    "deploy": "node scripts/deploy.mjs",
+    "test": "node --test test/*.test.mjs"
+  },
+  "dependencies": {
+    "qrcode-generator": "^2.0.4"
+  },
+  "devDependencies": {
+    "wrangler": "^4.177.0"
+  }
+}
